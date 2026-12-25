@@ -67,7 +67,7 @@ src/
    - **Customer:** `jordan@brewandbean.test` / `Password123!` (`role: "customer"`)
    - **Staff Moderator:** `alex.staff@brewandbean.test` / `StaffPassword123!` (`role: "staff"`)
 
-4. **Start the server:**
+4. **Start the backend server:**
 
    ```bash
    npm run dev
@@ -78,6 +78,15 @@ src/
    ```bash
    npm start
    ```
+
+5. **Start the React frontend (`client/`):**
+
+   ```bash
+   npm --prefix client install
+   npm --prefix client run dev
+   ```
+
+   The Vite dev server runs on `http://localhost:5173` and proxies `/api` requests to `http://127.0.0.1:5000`.
 
 ## API Endpoints
 
@@ -92,7 +101,7 @@ src/
 ### Posts & Moderation
 | Method | Endpoint | Auth | Status Codes | Description |
 | --- | --- | --- | --- | --- |
-| `GET` | `/api/posts` | Public | `200` | List visible (non-hidden) posts sorted by pinned & newest |
+| `GET` | `/api/posts` | Public | `200` | List visible (non-hidden) posts with `page` & `limit` pagination |
 | `POST` | `/api/posts` | Bearer JWT | `201`, `400`, `401` | Create a post (`title`, `body`, optional `category`) storing `author` |
 | `GET` | `/api/posts/:id` | Public | `200`, `400`, `404` | Get a visible post with its replies |
 | `PATCH` / `PUT` | `/api/posts/:id` | Author JWT | `200`, `400`, `401`, `403`, `404` | Edit own post (`title`, `body`, `category`) |

@@ -14,14 +14,33 @@ function isValidObjectId(id) {
 // Nest reply routes under /api/posts/:postId/replies
 router.use('/:postId/replies', replyRoutes);
 
-// GET /api/posts — list all non-hidden posts
+// GET /api/posts — list all non-hidden posts with pagination
 router.get('/', async (req, res, next) => {
   try {
-    const posts = await Post.find({ isHidden: { $ne: true } })
-      .populate('author', 'name role')
-      .sort({ isPinned: -1, createdAt: -1 });
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const filter = { isHidden: { $ne: true } };
 
-    return res.status(200).json({ posts });
+    const [posts, total] = await Promise.all([
+      Post.find(filter)
+        .populate('author', 'name role')
+        .sort({ isPinned: -1, createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Post.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    return res.status(200).json({
+      posts,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasMore: page < totalPages,
+      },
+    });
   } catch (err) {
     return next(err);
   }
