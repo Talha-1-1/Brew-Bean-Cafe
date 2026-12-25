@@ -23,7 +23,9 @@ src/
 │   ├── Post.js            # Post schema (author, title, body, category, isPinned, timestamps)
 │   └── Reply.js           # Reply schema (post, author, body, timestamps)
 ├── routes/
-│   └── authRoutes.js      # /api/auth/signup, /api/auth/login, /api/auth/me
+│   ├── authRoutes.js      # /api/auth/signup, /api/auth/login, /api/auth/me
+│   ├── postRoutes.js      # /api/posts CRUD + staff /hide moderation route
+│   └── replyRoutes.js     # /api/posts/:postId/replies nested CRUD routes
 ├── scripts/
 │   └── seed.js            # Seeds sample customer and staff moderator users
 ├── app.js                 # Express app setup and middleware
@@ -79,9 +81,28 @@ src/
 
 ## API Endpoints
 
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | Health check |
-| `POST` | `/api/auth/signup` | Public | Register a new customer (`name`, `email`, `password`) and return JWT |
-| `POST` | `/api/auth/login` | Public | Authenticate (`email`, `password`) and return JWT |
-| `GET` | `/api/auth/me` | Bearer JWT | Protected test route returning the authenticated user's details |
+### Auth
+| Method | Endpoint | Auth | Status Codes | Description |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | `200` | Health check |
+| `POST` | `/api/auth/signup` | Public | `201`, `400`, `409` | Register a new customer (`name`, `email`, `password`) and return JWT |
+| `POST` | `/api/auth/login` | Public | `200`, `400`, `401` | Authenticate (`email`, `password`) and return JWT |
+| `GET` | `/api/auth/me` | Bearer JWT | `200`, `401` | Protected test route returning the authenticated user's details |
+
+### Posts & Moderation
+| Method | Endpoint | Auth | Status Codes | Description |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/posts` | Public | `200` | List visible (non-hidden) posts sorted by pinned & newest |
+| `POST` | `/api/posts` | Bearer JWT | `201`, `400`, `401` | Create a post (`title`, `body`, optional `category`) storing `author` |
+| `GET` | `/api/posts/:id` | Public | `200`, `400`, `404` | Get a visible post with its replies |
+| `PATCH` / `PUT` | `/api/posts/:id` | Author JWT | `200`, `400`, `401`, `403`, `404` | Edit own post (`title`, `body`, `category`) |
+| `DELETE` | `/api/posts/:id` | Author JWT | `200`, `400`, `401`, `403`, `404` | Delete own post and its replies |
+| `PATCH` | `/api/posts/:id/hide` | Staff JWT | `200`, `400`, `401`, `403`, `404` | Staff-only moderation route to set `isHidden` (defaults to `true`) |
+
+### Replies (Nested Under Posts)
+| Method | Endpoint | Auth | Status Codes | Description |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/posts/:postId/replies` | Public | `200`, `400`, `404` | List replies for a visible post |
+| `POST` | `/api/posts/:postId/replies` | Bearer JWT | `201`, `400`, `401`, `404` | Create a reply (`body`) storing `author` |
+| `PATCH` | `/api/posts/:postId/replies/:replyId` | Author JWT | `200`, `400`, `401`, `403`, `404` | Edit own reply |
+| `DELETE` | `/api/posts/:postId/replies/:replyId` | Author JWT | `200`, `400`, `401`, `403`, `404` | Delete own reply |
